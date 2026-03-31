@@ -15,11 +15,36 @@ use App\Services\Quiz\QuestionService;
 
 use App\Http\Requests\Quiz\QuestionRequest;
 use App\Http\Requests\Quiz\CategoryRequest;
+use App\Http\Requests\Quiz\QuizzesRequest;
 use App\Http\Requests\Quiz\SubmitAnswerRequest;
 
 class QuestionController extends Controller
 {
 
+
+    //craete caategory details(crud)
+    public function manageQuizzes(QuizzesRequest $request, QuestionService $QuestionService)
+    {
+        try {
+            $commonService = new CommonService();
+
+            $validatedData = $request->validated();
+            $category   =  $QuestionService->manageQuizzes($validatedData);
+
+            if ($category) {
+                return response()->json([
+                    'status'  => $category['status'],
+                    'message' => $category['message'],
+                ], $category['code']);
+            }
+        } catch (Throwable $e) {
+            Log::error('error in create category', ['category' => $e->getMessage()]);
+            return response()->json([
+                'status' => Constants::BOOLEAN_FALSE_VALUE,
+                'message' => $e->getMessage()
+            ]);
+        }
+    }
 
     //craete caategory details(crud)
     public function manageCategory(CategoryRequest $request, QuestionService $QuestionService)

@@ -15,6 +15,7 @@ use App\Models\Answers;
 use App\Models\Category;
 use App\Models\QuizResults;
 use App\Models\QuizSession;
+use App\Models\Quiz;
 
 use App\Services\CommonService;
 
@@ -24,6 +25,74 @@ use App\Http\Resources\Quiz\CategoryResource;
 class QuestionService
 {
 
+	//craete/delete/update the category
+	public function manageQuizzes($data)
+	{
+		try {
+
+			$commonService = new CommonService();
+
+			$displayName = $data['display_name'] ?? null;
+			$description = $data['description'] ?? null;
+
+			//delete the category 
+			if (!empty($data['uuid']) && !empty($data['delete_status']) &&  $data['delete_status'] == Constants::BOOLEAN_TRUE_VALUE) {
+
+				//get category using uuid for delete
+				$quiz = Quiz::findBy('uuid', $data['uuid']); //get quiz data
+
+				if (!$quiz) {
+					return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
+				}
+
+				$quiz->update([
+					'is_deleted' => Constants::BOOLEAN_TRUE_VALUE,
+					'status'     => Constants::BOOLEAN_FALSE_VALUE
+				]);
+
+				return $commonService->successMessage(__('auth.delete', ['name' => 'quiz']), Constants::SUCCESS);
+			} else if (!empty($data['uuid'])) { //update category name
+
+				$quiz =  Quiz::findBy('uuid', $data['uuid']); //get category data
+				if (!$quiz) {
+					return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
+				}
+
+				//unique display name check
+				$check = $commonService->uniqueDisplayNameCheck($displayName, Quiz::class, null, $data['uuid']);
+				if ($check) {
+					return $commonService->error($check['message'], $check['code']);
+				}
+
+				$quiz->update([
+					'display_name' => $displayName,
+					'description'   => $description,
+					'updated_by'   => Auth::id() ?? null
+				]);
+
+				return $commonService->successMessage(__('auth.update', ['name' => 'quiz']), Constants::SUCCESS);
+			} else {
+				//create category
+
+				$check = $commonService->uniqueDisplayNameCheck($displayName, Quiz::class, null, null);
+				if ($check) {
+					return $commonService->error($check['message'], $check['code']);
+				}
+
+				Quiz::create([
+					'uuid'          => $commonService->generateUuid(),
+					'quiz_name'     => $commonService->generateName($displayName),
+					'display_name'  => $displayName,
+					'description'   => $description,
+					'created_by'    => Auth::id() ?? null
+				]);
+				return $commonService->successMessage('quiz Created Successfully', Constants::SUCCESS);
+			}
+		} catch (Throwable $e) {
+			Log::error('error in create category details', ['module space' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
+			// throw new Exception($e->getMessage());
+		}
+	}
 
 	//craete/delete/update the category
     public function manageCategory($data)

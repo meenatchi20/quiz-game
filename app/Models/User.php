@@ -33,6 +33,7 @@ class User extends Authenticatable
         'uuid',
         'name',
         'email',
+        'mobile',
         'password',
         'email_verified_at',
         'is_verified',

@@ -38,6 +38,7 @@ class AuthServices
                     'uuid'            => $common->generateUuid(),
                     'name'            => $data['name'],
                     'email'           => strtolower($data['email']),
+                    'mobile'          => $data['mobile'] ?? null,
                     'password'        => Hash::make($data['password']),
                     'is_verified'     => $data['is_verified'] ?? Constants::BOOLEAN_FALSE_VALUE,
                     'last_login_at'   => null,

@@ -15,6 +15,7 @@ class Category extends Model
            'uuid',
            'display_name',
            'category_name',
+           'quiz_id',
            'status',
            'created_by',
            'updated_by',
@@ -24,6 +25,11 @@ class Category extends Model
     public function question()
     {
         return $this->hasMany(Questions::class, 'category_id');
+    }
+
+    public function quiz()
+    {
+        return $this->belongsTo(Quiz::class, 'quiz_id');
     }
 
     public static function findBy($column, $value)
