@@ -169,7 +169,7 @@ class QuestionService
 		}
 	}
 
-	
+	//detail view or get question list
 	public function getQuestionsList($uuid=null, $data = null)
 	{
 		try {
