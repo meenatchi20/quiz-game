@@ -14,9 +14,10 @@ class CategoryRequest extends FormRequest
     public function rules()
     {
         return [
-            'uuid'         => 'sometimes|required|string|exists:category,uuid',
-            'display_name' => 'sometimes|required|string',
-            'delete_status'=> 'boolean'
+             'category'=>'array',
+             'category .*.uuid' => 'sometimes|required|string|exists:category,uuid',
+             'category .*.display_name' => 'sometimes|required|string',
+             'category .*.delete_status'=> 'boolean'
         ];
     }
 }

@@ -28,7 +28,6 @@ class Answers extends Model
         return $this->hasMany(Questions::class);
     }
 
-
     public static function findBy($column, $value)
     {
         return static::where($column, $value)->where('is_deleted', false)->first();
@@ -43,4 +42,5 @@ class Answers extends Model
     {
         return static::where($column, $value)->where('is_deleted', false)->exists();
     }
+
 }

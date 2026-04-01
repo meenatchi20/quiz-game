@@ -15,7 +15,6 @@ class Category extends Model
            'uuid',
            'display_name',
            'category_name',
-           'quiz_id',
            'status',
            'created_by',
            'updated_by',
