@@ -16,8 +16,7 @@ return new class extends Migration
             $table->uuid('uuid')->unique();
             $table->unsignedBigInteger('question_id');
             $table->string('option_text')->nullable();
-            $table->string('right_item')->nullable();
-            $table->string('left_item')->nullable();
+            $table->boolean('is_correct')->default(0);
             $table->boolean('status')->default(1);
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();

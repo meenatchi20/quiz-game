@@ -20,20 +20,21 @@ class QuestionRequest extends FormRequest
             'category_uuid'         => 'required|uuid',
             'questions'             => 'required|array',     
             'questions.*.question'  => 'required|string',
-            'questions.*.type'      => 'required|in:MCQ,True/False,Match Answer,Fill in the blank, Single Line, Multi Line, Multi Select',
+            'questions.*.type'      => 'required|in:single_choice,true_false,match,fill_in_the_blank, single_line,multi_line,multiple_choice',
+
+            'questions.*.difficulty'  => 'required|in:Easy,Medium,Hard',
+            'questions.*.point'       => 'required',
+            'questions.*.explanation' => 'string',
+
+            // Answer for fill in the blank
+            // 'questions.answer'       => 'sometimes|nullable',
+
 
             // MCQ / True/False / Fill in the blank
             'questions.*.options'         => 'array',
             'options.*.value'             => 'sometimes|nullable',
-
-            // Match Answer
-            'options.*.left_item'         => 'sometimes|nullable',
-            'options.*.right_item'        => 'sometimes|nullable',
-
-            // Answer
-            'questions.*.answer'          => 'sometimes',
-            'answer.correct_option'       => 'sometimes|nullable',
-            'answer.correct_pairs'        => 'sometimes|nullable|array',
+            'options.*.is_correct'        => 'sometimes|nullable',         
+                    
         ];
     }
 }

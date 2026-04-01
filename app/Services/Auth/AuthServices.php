@@ -5,7 +5,6 @@ namespace App\Services\Auth;
 use App\Models\User;
 use App\Models\AuthToken;
 
-
 use Throwable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -420,9 +419,6 @@ class AuthServices
                 'message' => __('auth.token_valid'),
                 'code'    => Constants::SUCCESS,
             ];
-
-
-            // $commonService->successMessage(__('auth.token_valid'), Constants::SUCCESS);
 
         } catch (Throwable $e) {
 

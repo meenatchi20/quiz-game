@@ -16,7 +16,6 @@ class Answers extends Model
            'uuid',
            'question_id',
            'correct_option',
-           'correct_pairs',
            'status',
            'created_by',
            'updated_by',

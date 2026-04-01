@@ -184,6 +184,9 @@ class QuestionService
 						'category_id' => $category->id,
 						'question' => $questionData['question'],
 						'type' 	   => $questionData['type'],
+						'points'   => $questionData['point'],
+						'difficulty'   => $questionData['difficulty'],
+						'explanation'  => $questionData['explanation'] ?? null,
 						'created_by' => Auth::id() ?? null
 					]);
 
@@ -194,9 +197,8 @@ class QuestionService
 				            	'uuid'     => $commonService->generateUuid(),
 				                'question_id' => $question->id,
 				                'option_text' => $opt['value'] ?? null,  // MCQ, True/False
-				                'left_item'   => $opt['left_item']   ?? null,  // Match Answer
-				                'right_item'  => $opt['right_item']  ?? null,  // Match Answer
-				                'created_by' => Auth::id() ?? null
+				                'is_correct'  => $opt['is_correct'] ?? false,
+				                'created_by'  => Auth::id() ?? null
 				            ]);
 				        }
 				    }
@@ -204,19 +206,20 @@ class QuestionService
 				    //save answer data
 				    $answerData = ['question_id' => $question->id, 'created_by' => Auth::id() ?? null];
 
-				    if (in_array($questionData['type'], ['Fill in the blank', 'Single Line', 'Multi Line'])) {
+				    Log::error('type', ['ftb' => $questionData['type']]);
+
+				    if (in_array($questionData['type'], ['fill_in_the_blank'])) {
+
+				    	Log::error('ftb', ['ftb' => 'ftb']);
+
 			        	// Store the answer text directly
 			        	$answerData['uuid']     = $commonService->generateUuid();
-			        	$answerData['correct_option'] = $questionData['answer']['correct_option'] ?? null;
+			        	$answerData['correct_option'] = $questionData['answer'] ?? null;
 
-			    	} else {
-
-				        // MCQ and True/False — store matching option_text
-				        $answerData['uuid']     = $commonService->generateUuid();
-				        $answerData['correct_option'] = $questionData['answer']['correct_option'] ?? null;
+			        	Answers::create($answerData);
 			    	}
 
-			    	Answers::create($answerData);
+			    	Log::error('answerData', ['answerData' => $answerData]);
 				}
 			}
 

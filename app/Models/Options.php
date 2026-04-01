@@ -16,18 +16,17 @@ class Options extends Model
            'uuid',
            'question_id',
            'option_text',
-           'right_item',
-           'left_item',
+           'is_correct',
            'status',
            'created_by',
            'updated_by',
            'is_deleted',
     ];
 
-    public function question(){
+    public function question()
+    {
         return $this->hasMany(Questions::class);
     }
-
 
     public static function findBy($column, $value)
     {

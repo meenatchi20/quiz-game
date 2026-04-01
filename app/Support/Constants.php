@@ -193,4 +193,14 @@ class Constants
     public const AUTHTOKEN              = 'AuthToken';
 
     public const CONSTRAINT             = 'constraint';
+
+    public const SINGLE_CHOICE          = 'single_choice';
+
+    public const MULTIPLE_CHOICE        = 'multiple_choice';
+
+    public const TRUE_FALSE             = 'true_false';
+
+    public const MATCH                  = 'match';
+
+    
 }

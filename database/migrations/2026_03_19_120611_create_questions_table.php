@@ -16,8 +16,11 @@ return new class extends Migration
             $table->uuid('uuid')->unique();
             $table->unsignedBigInteger('category_id');
             $table->string('question')->nullable();
-            $table->enum('type', ['MCQ', 'True/False', 'Match Answer', 'Fill in the blank', 'Single Line', 
-                'Multi Line', 'Multi Select'])->default('MCQ');
+            $table->enum('type', ['single_choice', 'true_false', 'match', 'Fill in the blank', 'single_line', 
+                'multi_line', 'multiple_choice'])->default('single_choice');
+            $table->integer('points')->default(10);
+            $table->enum('difficulty', ['Easy', 'Medium', 'Hard'])->default('Easy');
+            $table->text('explanation')->nullable();
             $table->boolean('status')->default(1);
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
