@@ -14,10 +14,11 @@ class QuizzesRequest extends FormRequest
     public function rules()
     {
         return [
-            'uuid'         => 'sometimes|required|string|exists:category,uuid',
-            'display_name' => 'sometimes|required|string',
-            'description'  => 'sometimes|required|string',
-            'delete_status' => 'boolean'
+            'uuid'          => 'sometimes|required|string|exists:quizzes,uuid',
+            'display_name'  => 'sometimes|required|string',
+            'description'   => 'sometimes|required|string',
+            'delete_status' => 'boolean',
+            'category'      => 'sometimes|array',
         ];
     }
 }

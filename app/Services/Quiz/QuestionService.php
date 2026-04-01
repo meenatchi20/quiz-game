@@ -21,6 +21,7 @@ use App\Services\CommonService;
 
 use App\Http\Resources\Quiz\QuizResource;
 use App\Http\Resources\Quiz\CategoryResource;
+use App\Models\QuizCategory;
 
 class QuestionService
 {
@@ -34,6 +35,20 @@ class QuestionService
 
 			$displayName = $data['display_name'] ?? null;
 			$description = $data['description'] ?? null;
+
+			if (!empty($data['category'])) {
+
+				$categoryIds = [];
+
+				foreach ($data['category'] as $catUuid) {
+
+					$category = Category::where('uuid', $catUuid)->first();
+
+					if ($category) {
+						$categoryIds[] = $category->id;
+					}
+				}
+		}
 
 			//delete the category 
 			if (!empty($data['uuid']) && !empty($data['delete_status']) &&  $data['delete_status'] == Constants::BOOLEAN_TRUE_VALUE) {
@@ -49,6 +64,13 @@ class QuestionService
 					'is_deleted' => Constants::BOOLEAN_TRUE_VALUE,
 					'status'     => Constants::BOOLEAN_FALSE_VALUE
 				]);
+
+
+				QuizCategory::where('quiz_id', $quiz->id)->update([
+					'is_deleted' => Constants::BOOLEAN_TRUE_VALUE,
+				]);
+
+
 
 				return $commonService->successMessage(__('auth.delete', ['name' => 'quiz']), Constants::SUCCESS);
 			} else if (!empty($data['uuid'])) { //update category name
@@ -70,6 +92,20 @@ class QuestionService
 					'updated_by'   => Auth::id() ?? null
 				]);
 
+
+				QuizCategory::where('quiz_id', $quiz->id)->delete();
+
+			
+				foreach ($categoryIds as $catId) {
+
+					QuizCategory::create([
+						'quiz_id'     => $quiz->id,
+						'category_id' => $catId
+					]);
+				}
+
+
+
 				return $commonService->successMessage(__('auth.update', ['name' => 'quiz']), Constants::SUCCESS);
 			} else {
 				//create category
@@ -79,17 +115,26 @@ class QuestionService
 					return $commonService->error($check['message'], $check['code']);
 				}
 
-				Quiz::create([
+				$quiz = Quiz::create([
 					'uuid'          => $commonService->generateUuid(),
 					'quiz_name'     => $commonService->generateName($displayName),
 					'display_name'  => $displayName,
 					'description'   => $description,
 					'created_by'    => Auth::id() ?? null
 				]);
+
+
+				foreach($categoryIds as $catId) {
+
+					QuizCategory::create([
+						'quiz_id'     => $quiz->id,
+						'category_id' => $catId
+					]);
+				}
 				return $commonService->successMessage('quiz Created Successfully', Constants::SUCCESS);
 			}
 		} catch (Throwable $e) {
-			Log::error('error in create category details', ['module space' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
+			Log::error('error in create quiz details', ['quiz error' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
 			// throw new Exception($e->getMessage());
 		}
 	}
@@ -101,62 +146,65 @@ class QuestionService
 
             $commonService = new CommonService();
 
-            $displayName = $data['display_name'] ?? null;
+			foreach($data['category'] as $item){
+				$displayName = $item['display_name'] ?? null;
 
-            //delete the category 
-            if (!empty($data['uuid']) && !empty($data['delete_status']) &&  $data['delete_status'] == Constants::BOOLEAN_TRUE_VALUE) {
+				//delete the category 
+				if (!empty($item['uuid']) && !empty($item['delete_status']) &&  $item['delete_status'] == Constants::BOOLEAN_TRUE_VALUE) {
 
-                //get category using uuid for delete
-                $category = Category::findBy('uuid', $data['uuid']); //get category data
+					//get category using uuid for delete
+					$category = Category::findBy('uuid', $item['uuid']); //get category data
 
-                if (!$category) {
-                    return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
-                }
+					if (!$category) {
+						return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
+					}
 
-                $category->update([
-                    'is_deleted' => Constants::BOOLEAN_TRUE_VALUE,
-                    'status'     => Constants::BOOLEAN_FALSE_VALUE
-                ]);
+					$category->update([
+						'is_deleted' => Constants::BOOLEAN_TRUE_VALUE,
+						'status'     => Constants::BOOLEAN_FALSE_VALUE
+					]);
 
-                return $commonService->successMessage(__('auth.delete', ['name' => 'Category']), Constants::SUCCESS);
-            } 
-            else if (!empty($data['uuid'])) { //update category name
+					// return $commonService->successMessage(__('auth.delete', ['name' => 'Category']), Constants::SUCCESS);
+				} else if (!empty($item['uuid'])) { //update category name
 
-                $category =  Category::findBy('uuid', $data['uuid']); //get category data
-                if (!$category) {
-                    return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
-                }
+					$category =  Category::findBy('uuid', $item['uuid']); //get category data
+					if (!$category) {
+						return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
+					}
 
-                //unique display name check
-                $check = $commonService->uniqueDisplayNameCheck($displayName, Category::class, null, $data['uuid']);
-                if ($check) {
-                    return $commonService->error($check['message'], $check['code']);
-                }
+					//unique display name check
+					$check = $commonService->uniqueDisplayNameCheck($displayName, Category::class, null, $item['uuid']);
+					if ($check) {
+						return $commonService->error($check['message'], $check['code']);
+					}
 
-                $category->update([
-                    'display_name' => $displayName,
-                    'updated_by'   => Auth::id() ?? null
-                ]);
+					$category->update([
+						'display_name' => $displayName,
+						'updated_by'   => Auth::id() ?? null
+					]);
 
-                return $commonService->successMessage(__('auth.update', ['name' => 'Category']), Constants::SUCCESS);
-            } 
-            else {
-             //create category
+					// return $commonService->successMessage(__('auth.update', ['name' => 'Category']), Constants::SUCCESS);
+				} else {
+					//create category
 
-                $check = $commonService->uniqueDisplayNameCheck($displayName, Category::class, null, null);
-                if ($check) {
-                    return $commonService->error($check['message'], $check['code']);
-                }
+					//unique display name check
+					$check = $commonService->uniqueDisplayNameCheck($displayName, Category::class, null, null);
+					if ($check) {
+						return $commonService->error($check['message'], $check['code']);
+					}
 
-                Category::create([
-                    'uuid'          => $commonService->generateUuid(),
-                    'category_name' => $commonService->generateName($displayName),
-                    'display_name'  => $displayName,
-                    'created_by'    => Auth::id() ?? null
-                ]);
-                return $commonService->successMessage('Category Created Successfully', Constants::SUCCESS);
-            }
-        } catch (Throwable $e) {
+					Category::create([
+						'uuid'          => $commonService->generateUuid(),
+						'category_name' => $commonService->generateName($displayName),
+						'display_name'  => $displayName,
+						'created_by'    => Auth::id() ?? null
+					]);
+					// return $commonService->successMessage('Category Created Successfully', Constants::SUCCESS);
+				}
+			}
+
+			return $commonService->successMessage('Category processed successfully', Constants::SUCCESS);
+		} catch (Throwable $e) {
             Log::error('error in create category details', ['module space' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
             // throw new Exception($e->getMessage());
         }

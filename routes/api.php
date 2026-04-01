@@ -35,7 +35,7 @@ Route::controller(QuestionController::class)->middleware('auth:api')
             Route::GET('get-questionlist', 'getQuestionList');
             Route::POST('view-questiondata', 'QuestionView');
             Route::post('create-category', 'manageCategory');
-
+            Route::post('create-quiz', 'manageQuizzes');
             Route::GET('get-categorylist', 'getCategoryList');
             Route::POST('view-category', 'categoryView');
 
