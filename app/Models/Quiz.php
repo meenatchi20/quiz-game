@@ -14,15 +14,16 @@ class Quiz extends Model
         'quiz_name',
         'display_name',
         'description',
+        'category',
         'status',
         'created_by',
         'updated_by',
         'is_deleted',
     ];
 
-    public function category(){
-        return $this->hasMany(Category::class);
-    }
+    // public function category(){
+    //     return $this->hasMany(Category::class);
+    // }
 
     // public function answer(){
     //     return $this->hasMany(Answers::class, 'question_id');

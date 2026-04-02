@@ -9,13 +9,13 @@ use App\Models\Questions;
 class Answers extends Model
 {
 
-    protected $table = 'answers';
+    protected $table = 'text_answers';
     protected $connection = 'mysql';
 
     protected $fillable = [
            'uuid',
            'question_id',
-           'correct_option',
+           'correct_answer',
            'status',
            'created_by',
            'updated_by',

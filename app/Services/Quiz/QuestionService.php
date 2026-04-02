@@ -3,6 +3,7 @@
 namespace App\Services\Quiz;
 
 use Throwable;
+use Exception;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +27,7 @@ use App\Models\QuizCategory;
 class QuestionService
 {
 
-	//craete/delete/update the category
+	//create/delete/update the category
 	public function manageQuizzes($data)
 	{
 		try {
@@ -35,29 +36,17 @@ class QuestionService
 
 			$displayName = $data['display_name'] ?? null;
 			$description = $data['description'] ?? null;
+			$category = $data['category'] ?? null;
 
-			if (!empty($data['category'])) {
-
-				$categoryIds = [];
-
-				foreach ($data['category'] as $catUuid) {
-
-					$category = Category::where('uuid', $catUuid)->first();
-
-					if ($category) {
-						$categoryIds[] = $category->id;
-					}
-				}
-		}
-
+		
 			//delete the category 
 			if (!empty($data['uuid']) && !empty($data['delete_status']) &&  $data['delete_status'] == Constants::BOOLEAN_TRUE_VALUE) {
 
-				//get category using uuid for delete
+				//get quizz using uuid for delete
 				$quiz = Quiz::findBy('uuid', $data['uuid']); //get quiz data
 
 				if (!$quiz) {
-					return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
+					return $commonService->error(__('auth.quiz_not_found'), Constants::NOT_FOUND);
 				}
 
 				$quiz->update([
@@ -65,19 +54,13 @@ class QuestionService
 					'status'     => Constants::BOOLEAN_FALSE_VALUE
 				]);
 
-
-				QuizCategory::where('quiz_id', $quiz->id)->update([
-					'is_deleted' => Constants::BOOLEAN_TRUE_VALUE,
-				]);
-
-
-
 				return $commonService->successMessage(__('auth.delete', ['name' => 'quiz']), Constants::SUCCESS);
-			} else if (!empty($data['uuid'])) { //update category name
 
-				$quiz =  Quiz::findBy('uuid', $data['uuid']); //get category data
+			} else if (!empty($data['uuid'])) { //update quizz name
+
+				$quiz =  Quiz::findBy('uuid', $data['uuid']); //get quizz data
 				if (!$quiz) {
-					return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
+					return $commonService->error(__('auth.quiz_not_found'), Constants::NOT_FOUND);
 				}
 
 				//unique display name check
@@ -87,29 +70,16 @@ class QuestionService
 				}
 
 				$quiz->update([
-					'display_name' => $displayName,
+					'display_name'  => $displayName,
 					'description'   => $description,
-					'updated_by'   => Auth::id() ?? null
+					'updated_by'    => Auth::id() ?? null
 				]);
 
-
-				QuizCategory::where('quiz_id', $quiz->id)->delete();
-
-			
-				foreach ($categoryIds as $catId) {
-
-					QuizCategory::create([
-						'quiz_id'     => $quiz->id,
-						'category_id' => $catId
-					]);
-				}
-
-
-
 				return $commonService->successMessage(__('auth.update', ['name' => 'quiz']), Constants::SUCCESS);
-			} else {
-				//create category
 
+			} else {
+
+				// create quizz
 				$check = $commonService->uniqueDisplayNameCheck($displayName, Quiz::class, null, null);
 				if ($check) {
 					return $commonService->error($check['message'], $check['code']);
@@ -118,97 +88,19 @@ class QuestionService
 				$quiz = Quiz::create([
 					'uuid'          => $commonService->generateUuid(),
 					'quiz_name'     => $commonService->generateName($displayName),
+					'category'      => $category,
 					'display_name'  => $displayName,
 					'description'   => $description,
 					'created_by'    => Auth::id() ?? null
 				]);
 
-
-				foreach($categoryIds as $catId) {
-
-					QuizCategory::create([
-						'quiz_id'     => $quiz->id,
-						'category_id' => $catId
-					]);
-				}
-				return $commonService->successMessage('quiz Created Successfully', Constants::SUCCESS);
+				return $commonService->successMessage(__('auth.create', ['name' => 'Quiz']), Constants::SUCCESS);
 			}
 		} catch (Throwable $e) {
 			Log::error('error in create quiz details', ['quiz error' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
-			// throw new Exception($e->getMessage());
+			throw new Exception($e->getMessage());
 		}
 	}
-
-	//craete/delete/update the category
-    public function manageCategory($data)
-    {
-        try {
-
-            $commonService = new CommonService();
-
-			foreach($data['category'] as $item){
-				$displayName = $item['display_name'] ?? null;
-
-				//delete the category 
-				if (!empty($item['uuid']) && !empty($item['delete_status']) &&  $item['delete_status'] == Constants::BOOLEAN_TRUE_VALUE) {
-
-					//get category using uuid for delete
-					$category = Category::findBy('uuid', $item['uuid']); //get category data
-
-					if (!$category) {
-						return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
-					}
-
-					$category->update([
-						'is_deleted' => Constants::BOOLEAN_TRUE_VALUE,
-						'status'     => Constants::BOOLEAN_FALSE_VALUE
-					]);
-
-					// return $commonService->successMessage(__('auth.delete', ['name' => 'Category']), Constants::SUCCESS);
-				} else if (!empty($item['uuid'])) { //update category name
-
-					$category =  Category::findBy('uuid', $item['uuid']); //get category data
-					if (!$category) {
-						return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
-					}
-
-					//unique display name check
-					$check = $commonService->uniqueDisplayNameCheck($displayName, Category::class, null, $item['uuid']);
-					if ($check) {
-						return $commonService->error($check['message'], $check['code']);
-					}
-
-					$category->update([
-						'display_name' => $displayName,
-						'updated_by'   => Auth::id() ?? null
-					]);
-
-					// return $commonService->successMessage(__('auth.update', ['name' => 'Category']), Constants::SUCCESS);
-				} else {
-					//create category
-
-					//unique display name check
-					$check = $commonService->uniqueDisplayNameCheck($displayName, Category::class, null, null);
-					if ($check) {
-						return $commonService->error($check['message'], $check['code']);
-					}
-
-					Category::create([
-						'uuid'          => $commonService->generateUuid(),
-						'category_name' => $commonService->generateName($displayName),
-						'display_name'  => $displayName,
-						'created_by'    => Auth::id() ?? null
-					]);
-					// return $commonService->successMessage('Category Created Successfully', Constants::SUCCESS);
-				}
-			}
-
-			return $commonService->successMessage('Category processed successfully', Constants::SUCCESS);
-		} catch (Throwable $e) {
-            Log::error('error in create category details', ['module space' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
-            // throw new Exception($e->getMessage());
-        }
-    }
 
 
 	//crud for Questions
@@ -220,62 +112,99 @@ class QuestionService
 
 			$commonService = new CommonService();
 
-			$category = Category::where('uuid', $data['category_uuid'])->first();
-			if(!$category) return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
-
 			if($data['questions']){
 				foreach($data['questions'] as $questionData){
-					
-					//save question
-					$question = Questions::create([
-						'uuid'     => $commonService->generateUuid(),
-						'category_id' => $category->id,
-						'question' => $questionData['question'],
-						'type' 	   => $questionData['type'],
-						'points'   => $questionData['point'],
-						'difficulty'   => $questionData['difficulty'],
-						'explanation'  => $questionData['explanation'] ?? null,
-						'created_by' => Auth::id() ?? null
-					]);
 
-					//save option
-					if (!empty($questionData['options'])) {
-				        foreach ($questionData['options'] as $opt) {
-				            Options::create([
-				            	'uuid'     => $commonService->generateUuid(),
-				                'question_id' => $question->id,
-				                'option_text' => $opt['value'] ?? null,  // MCQ, True/False
-				                'is_correct'  => $opt['is_correct'] ?? false,
-				                'created_by'  => Auth::id() ?? null
-				            ]);
-				        }
+					//update question details 
+					if(!empty($questionData['question_uuid'])){
+
+						$question = Questions::findBy('uuid', $questionData['question_uuid']);
+						if (!$question) continue;
+
+						//update question data
+						if(array_intersect_key($questionData, array_flip(['display_name', 'type', 'difficulty', 'points', 'question', 'explanation']))){
+						
+							$questions = $this->createQuestion($questionData, $question, null);
+							$updateExistData = array_intersect_key($questions, $questionData);
+
+							if(!empty($updateExistData)){
+								$updateExistData['updated_by'] = Auth::id();
+								$question->update($updateExistData);
+							}
+						}
+
+						//update option or delete option
+						// if(!empty($questionData['options'])){
+						// 	//update the option
+						// 	foreach($questionData['options'] as $opt){
+						// 		if($opt['option_uuid'] && $opt['delete_status'] == true){
+						// 			$existOption = Options::findBy('uuid', $opt['option_uuid']);
+						// 			$existOption->update([
+						// 				'status' => Constants::BOOLEAN_FALSE_VALUE,
+						// 				'is_deleted' => Constants::BOOLEAN_TRUE_VALUE
+						// 			]);
+						// 		}else if($opt['option_uuid']){
+						// 			$existOption = Options::findBy('uuid', $opt['option_uuid']);
+						// 		}
+						// 	}
+						// }
+
+						//get list of created question
+						$questionList = $this->getQuestionsList($questionData['question_uuid'], null);
+					}
+
+					//create questions details
+					else{
+
+						$quiz = Quiz::where('uuid', $data['quiz_uuid'])->first();
+					    if(!$quiz) return $commonService->error(__('auth.quiz_not_found'), Constants::NOT_FOUND);
+
+							//create question
+					    	$createQuestion = $this->createQuestion($questionData, null, $quiz); 
+					    	if(!empty($createQuestion)){
+					    		$question = Questions::create([...$createQuestion, 'created_by' => Auth::id()]);
+					    	}
+					    	
+
+						//save option
+						if (!empty($questionData['options'])) {
+					        foreach ($questionData['options'] as $opt) {
+					            Options::create([
+					            	'uuid'     => $commonService->generateUuid(),
+					                'question_id' => $question->id,
+					                'option_text' => $opt['value'] ?? null,  // MCQ, True/False
+					                'is_correct'  => $opt['is_correct'] ?? false,
+					                'created_by'  => Auth::id() ?? null
+					            ]);
+					        }
+					    }
+
+					    //save answer data
+					    $answerData = ['question_id' => $question->id, 'created_by' => Auth::id() ?? null];
+
+					    if (in_array($questionData['type'], ['fill_in_the_blank'])) {
+
+				        	// Store the answer text directly
+				        	$answerData['uuid']  = $commonService->generateUuid();
+				        	$answerData['correct_answer'] = $questionData['answer'] ?? null;
+
+				        	Answers::create($answerData);
+				    	}
+
+				    	//get list of created question
+						$questionList = $this->getQuestionsList(null, $data['quiz_uuid']);
 				    }
-
-				    //save answer data
-				    $answerData = ['question_id' => $question->id, 'created_by' => Auth::id() ?? null];
-
-				    Log::error('type', ['ftb' => $questionData['type']]);
-
-				    if (in_array($questionData['type'], ['fill_in_the_blank'])) {
-
-				    	Log::error('ftb', ['ftb' => 'ftb']);
-
-			        	// Store the answer text directly
-			        	$answerData['uuid']     = $commonService->generateUuid();
-			        	$answerData['correct_option'] = $questionData['answer'] ?? null;
-
-			        	Answers::create($answerData);
-			    	}
-
-			    	Log::error('answerData', ['answerData' => $answerData]);
 				}
 			}
+
+			
 
 	    	DB::commit();
 
 			return [
-				'status' => true,
-				'message' => 'Questions are created successfully'
+				'status'  => true,
+				'message' => __('auth.create', ['name' => 'Questions']),
+				'data' 	  => $questionList['data']
 			];
 
 		}catch(Throwable $e){
@@ -289,13 +218,37 @@ class QuestionService
 		}
 	}
 
+
+	//create questionData
+	public function createQuestion($questionData = null, $question = null, $quiz=null)
+	{
+
+			Log::error('create', ['create' => 'create']);
+			$commonService = new CommonService();
+
+			Log::error('quiz', ['quiz' => $quiz]);
+
+			$data = [
+				'uuid'     => $question->uuid ?? $commonService->generateUuid(),
+				'quiz_id'  => $quiz->id  ?? $question->quiz_id ?? null,
+				'question' => $questionData['question'] ?? $question->question ?? null,
+				'type' 	   => $questionData['type'] ?? $question->type ?? null,
+				'points'   => $questionData['points'] ?? $question->points ?? null,
+				'difficulty'   => $questionData['difficulty'] ?? $question->difficulty ?? null,
+				'explanation'  => $questionData['explanation'] ?? $question->explanation ?? null
+			];
+
+			return $data;
+	}
+
+
 	//detail view or get question list
 	public function getQuestionsList($uuid=null, $data = null)
 	{
 		try {
 
 			$commonService = new CommonService();
-			$categoryUuid = $data['category_uuid'] ?? null;
+			$quizUuid = $data['quiz_uuid'] ?? null;
 			$paginate = $data['paginate'] ?? null;
 
 			$query = Questions::with([
@@ -316,13 +269,13 @@ class QuestionService
 				if(!$questions) return $commonService->error(__('auth.record_not_found'), Constants::NOT_FOUND);
 				$result = new QuizResource($questions);
 
-			}else if($categoryUuid){
+			}else if($quizUuid){
 
 				//get questions under given category with or without paginate
-				$category = Category::where('uuid', $categoryUuid)->first();
-				if(!$category) return $commonService->error(__('auth.category_not_found'), Constants::NOT_FOUND);
+				$quiz = Quiz::where('uuid', $quizUuid)->first();
+				if(!$quiz) return $commonService->error(__('auth.quiz_not_found'), Constants::NOT_FOUND);
 
-				$query = $query->where('category_id', $category->id);
+				$query = $query->where('quiz_id', $quiz->id);
 				$questions = $paginate ? $query->inRandomOrder()->paginate($paginate) : $query->inRandomOrder()->get();
 			
 				if($questions->isEmpty()) return $commonService->error(__('auth.record_not_found'), Constants::NOT_FOUND);

@@ -18,7 +18,7 @@ class QuizzesRequest extends FormRequest
             'display_name'  => 'sometimes|required|string',
             'description'   => 'sometimes|required|string',
             'delete_status' => 'boolean',
-            'category'      => 'sometimes|array',
+            'category'      => 'sometimes',
         ];
     }
 }

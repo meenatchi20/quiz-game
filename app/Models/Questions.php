@@ -13,7 +13,7 @@ class Questions extends Model
 
     protected $fillable = [
            'uuid',
-           'category_id',
+           'quiz_id',
            'question',
            'type',
            'points',
@@ -25,9 +25,9 @@ class Questions extends Model
            'is_deleted',
     ];
 
-    public function category()
+    public function quiz()
     {
-        return $this->belongsTo(Category::class, 'category_id');
+        return $this->belongsTo(quiz::class, 'quiz_id');
     }
 
     public function options(){

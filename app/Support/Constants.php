@@ -202,5 +202,6 @@ class Constants
 
     public const MATCH                  = 'match';
 
+    public const FILL_IN_THE_BLANK      = 'fill_in_the_blank';
     
 }

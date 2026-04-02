@@ -13,7 +13,7 @@ Route::controller(AuthController::class)
     Route::post('/register', 'register');
     Route::post('/login', 'userLogin');
     Route::post('/verify-email', 'verifyEmail');
-    Route::post('/reset-password   ', 'ResetPasswordLink');
+    Route::post('/reset-password', 'ResetPasswordLink');
 
     Route::post('/reset-password/confirm', 'submitResetPassword');
     Route::post('resend-verify-email', 'resendVerificationEmail');
@@ -34,7 +34,6 @@ Route::controller(QuestionController::class)->middleware('auth:api')
             Route::POST('manage-question', 'manageQuestion'); //create default app installation api
             Route::GET('get-questionlist', 'getQuestionList');
             Route::POST('view-questiondata', 'QuestionView');
-            Route::post('create-category', 'manageCategory');
             Route::post('create-quiz', 'manageQuizzes');
             Route::GET('get-categorylist', 'getCategoryList');
             Route::POST('view-category', 'categoryView');

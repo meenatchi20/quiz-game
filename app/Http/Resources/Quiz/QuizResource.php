@@ -4,7 +4,7 @@ namespace App\Http\Resources\Quiz;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-
+use App\Support\Constants;
 
 class QuizResource extends JsonResource
 {
@@ -18,27 +18,31 @@ class QuizResource extends JsonResource
 
         $data = [
             'uuid'         => $this->uuid,
-            'Category'     => [
-                    'uuid' => $this->category->uuid,
-                    'category_name' => $this->category->category_name,
-                    'display_name' => $this->category->display_name           
+            'quiz'     => [
+                    'uuid' => $this->quiz->uuid,
+                    'quiz_name' => $this->quiz->quiz_name,
+                    'display_name' => $this->quiz->display_name           
                ],
-            'Question'     => $this->question,
+            'Question'       => $this->question,
             'Question_type'  => $this->type,
+            'points'         => $this->points,
+            'difficulty'     => $this->difficulty,
+            'explanation'    => $this->explanation,
             'Status'    => ($this->status === 1) ? 'active' : 'inactive', 
 
-            'options' => $this->when(in_array($this->type, ['MCQ', 'True/False']),
+            'options' => $this->when(in_array($this->type, [Constants::SINGLE_CHOICE, Constants::MULTIPLE_CHOICE, Constants::TRUE_FALSE]),
                         fn() => $this->options->map(fn($option) => [
                             'uuid'        => $option->uuid,
                             'option_text' => $option->option_text,
+                            'is_correct'  => ($option->is_correct === 1) ? 'true' : 'false', 
                             'Status'      => $option->status === 1 ? 'active' : 'inactive',
                         ])
                     ),
 
-            'Answer' => $this->when(in_array($this->type, ['MCQ', 'True/False', 'Fill in the blank']),
+            'Answer' => $this->when(in_array($this->type, [Constants::FILL_IN_THE_BLANK]),
                         fn() => $this->answer->map(fn($answer) => [
                             'uuid'        => $answer->uuid,
-                            'correct_option' => $answer->correct_option,
+                            'correct_answer' => $answer->correct_answer,
                             'Status'      => $answer->status === 1 ? 'active' : 'inactive',
                         ])
                     )

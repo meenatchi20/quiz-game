@@ -11,23 +11,27 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('category', function (Blueprint $table) {
+        Schema::create('quizzes', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
-            $table->string('category_name')->nullable();
+            $table->string('quiz_name')->nullable();
             $table->string('display_name')->nullable();
+            $table->text('description')->nullable();
+            $table->string('category')->nullable();
             $table->boolean('status')->default(1);
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
-            $table->timestamps();
             $table->boolean('is_deleted')->default(0);
+            $table->timestamps();
+            
         });
     }
+
     /**
      * Reverse the migrations.
      */
     public function down(): void
     {
-        Schema::dropIfExists('category');
+        Schema::dropIfExists('quizzes');
     }
 };
