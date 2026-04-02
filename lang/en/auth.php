@@ -77,5 +77,6 @@ return [
 
     //Quizz
     'quiz_not_found' => 'Quizz not found',
+    'already_exists_error' => 'already exist',
 
 ];

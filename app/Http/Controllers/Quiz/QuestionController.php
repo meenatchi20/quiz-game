@@ -17,6 +17,7 @@ use App\Http\Requests\Quiz\QuestionRequest;
 use App\Http\Requests\Quiz\CategoryRequest;
 use App\Http\Requests\Quiz\QuizzesRequest;
 use App\Http\Requests\Quiz\SubmitAnswerRequest;
+use App\Http\Requests\Quiz\QuestionsImportRequest;
 
 class QuestionController extends Controller
 {
@@ -220,6 +221,25 @@ class QuestionController extends Controller
 
         } catch (Throwable $e) {
             Log::error('error in get list of questions with session', ['error_message' => $e->getMessage()]);
+            return $commonService->errorResponse($e->getMessage(), Constants::SERVER_ERROR);
+        }
+    }
+
+    //import question using excel
+    public function importQuestionData(QuestionsImportRequest $request, QuestionService $QuestionService)
+    {
+        try{
+
+            $validateFile = $request->validated();
+            $result = $QuestionService->importQuestionData($validateFile);
+
+            if($result){
+                return $commonService->successResponse($result['status'], $result['message'], 
+                        isset($result['data']) ? $result['data'] : [],$result['code']);
+            }
+
+        }catch(Throwable $e){
+            Log::error('import question data', ['error in Controllers' => $e->getMessage()]);
             return $commonService->errorResponse($e->getMessage(), Constants::SERVER_ERROR);
         }
     }

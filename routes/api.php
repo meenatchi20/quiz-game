@@ -39,8 +39,9 @@ Route::controller(QuestionController::class)->middleware('auth:api')
             Route::POST('view-category', 'categoryView');
 
             Route::post('submit-answer', 'submitAnswer');
-
             Route::POST('get-questions', 'getQuestionsForTest');
+
+            Route::post('import-questions', 'importQuestionData');
         }
     );
 

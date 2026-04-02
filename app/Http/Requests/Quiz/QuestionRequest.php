@@ -33,8 +33,9 @@ class QuestionRequest extends FormRequest
             // MCQ / True/False / Fill in the blank
             'questions.*.options'         => 'array',
             'options.*.value'             => 'sometimes|nullable',
-            'options.*.is_correct'        => 'sometimes|nullable',         
-                    
+            'options.*.is_correct'        => 'sometimes|nullable',  
+            'options.*.option_uuid'       => 'sometimes|exists:options,uuid',
+            'options.*.delete_status'     => 'sometimes|boolean'    
         ];
     }
 }

@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Support\Constants;
 
 use App\Models\Questions;
@@ -23,6 +24,8 @@ use App\Services\CommonService;
 use App\Http\Resources\Quiz\QuizResource;
 use App\Http\Resources\Quiz\CategoryResource;
 use App\Models\QuizCategory;
+
+use App\Imports\QuestionsImport;
 
 class QuestionService
 {
@@ -122,8 +125,15 @@ class QuestionService
 						if (!$question) continue;
 
 						//update question data
-						if(array_intersect_key($questionData, array_flip(['display_name', 'type', 'difficulty', 'points', 'question', 'explanation']))){
-						
+						if(array_intersect_key($questionData, array_flip(['type', 'difficulty', 'points', 'question', 'explanation']))){
+
+							if(isset($questionData['question'])){
+								$uniqueDisplayName = Questions::where('question', $questionData['question'])->exists();
+							    if($uniqueDisplayName){
+							    	return $commonService->error('The question ' . "{$questionData['question']} " . __('auth.already_exists_error'), Constants::FORBIDDEN);
+							    }
+							}
+
 							$questions = $this->createQuestion($questionData, $question, null);
 							$updateExistData = array_intersect_key($questions, $questionData);
 
@@ -134,48 +144,56 @@ class QuestionService
 						}
 
 						//update option or delete option
-						// if(!empty($questionData['options'])){
-						// 	//update the option
-						// 	foreach($questionData['options'] as $opt){
-						// 		if($opt['option_uuid'] && $opt['delete_status'] == true){
-						// 			$existOption = Options::findBy('uuid', $opt['option_uuid']);
-						// 			$existOption->update([
-						// 				'status' => Constants::BOOLEAN_FALSE_VALUE,
-						// 				'is_deleted' => Constants::BOOLEAN_TRUE_VALUE
-						// 			]);
-						// 		}else if($opt['option_uuid']){
-						// 			$existOption = Options::findBy('uuid', $opt['option_uuid']);
-						// 		}
-						// 	}
-						// }
+						if(!empty($questionData['options'])){
+							//deleet the option
+							foreach($questionData['options'] as $opt){
+								if(isset($opt['option_uuid']) && (isset($opt['delete_status']) && $opt['delete_status'] == true)){
+									$existOption = Options::findBy('uuid', $opt['option_uuid']);
+									$existOption->update([
+										'status' => Constants::BOOLEAN_FALSE_VALUE,
+										'is_deleted' => Constants::BOOLEAN_TRUE_VALUE
+									]);
+								}else if(isset($opt['option_uuid']) && ($opt['value'] || $opt['is_correct'])){
+
+									//update option
+									$existOption = Options::findBy('uuid', $opt['option_uuid']);
+									$existOption->update([
+										'option_text' => $opt['value'] ?? $existOption->option_text,
+										'is_correct'  => $opt['is_correct'] ?? $existOption->is_correct
+									]);
+
+								}else { //add option 
+									$this->createOption($question, $opt);
+								}
+							}
+						}
 
 						//get list of created question
 						$questionList = $this->getQuestionsList($questionData['question_uuid'], null);
 					}
 
 					//create questions details
-					else{
+					else {
 
 						$quiz = Quiz::where('uuid', $data['quiz_uuid'])->first();
 					    if(!$quiz) return $commonService->error(__('auth.quiz_not_found'), Constants::NOT_FOUND);
 
-							//create question
-					    	$createQuestion = $this->createQuestion($questionData, null, $quiz); 
-					    	if(!empty($createQuestion)){
-					    		$question = Questions::create([...$createQuestion, 'created_by' => Auth::id()]);
-					    	}
+					    $uniqueDisplayName = Questions::where('question', $questionData['question'])->exists();
+					    if($uniqueDisplayName){
+					    	return $commonService->error('The Question' . "{$questionData['question']} " . __('auth.already_exists_error'), Constants::FORBIDDEN);
+					    }
+
+						//create question
+					    $createQuestion = $this->createQuestion($questionData, null, $quiz); 
+					    if(!empty($createQuestion)){
+					    	$question = Questions::create([...$createQuestion, 'created_by' => Auth::id()]);
+					    }
 					    	
 
 						//save option
 						if (!empty($questionData['options'])) {
 					        foreach ($questionData['options'] as $opt) {
-					            Options::create([
-					            	'uuid'     => $commonService->generateUuid(),
-					                'question_id' => $question->id,
-					                'option_text' => $opt['value'] ?? null,  // MCQ, True/False
-					                'is_correct'  => $opt['is_correct'] ?? false,
-					                'created_by'  => Auth::id() ?? null
-					            ]);
+					            $this->createOption($question, $opt);
 					        }
 					    }
 
@@ -223,10 +241,7 @@ class QuestionService
 	public function createQuestion($questionData = null, $question = null, $quiz=null)
 	{
 
-			Log::error('create', ['create' => 'create']);
 			$commonService = new CommonService();
-
-			Log::error('quiz', ['quiz' => $quiz]);
 
 			$data = [
 				'uuid'     => $question->uuid ?? $commonService->generateUuid(),
@@ -237,8 +252,21 @@ class QuestionService
 				'difficulty'   => $questionData['difficulty'] ?? $question->difficulty ?? null,
 				'explanation'  => $questionData['explanation'] ?? $question->explanation ?? null
 			];
-
 			return $data;
+	}
+
+	//create Option
+	public function createOption($question, $opt)
+	{
+		$commonService = new CommonService();
+
+		Options::create([
+			'uuid'     => $commonService->generateUuid(),
+			'question_id' => $question->id,
+			'option_text' => $opt['value'] ?? null,  // MCQ, True/False
+			'is_correct'  => $opt['is_correct'] ?? false,
+			'created_by'  => Auth::id() ?? null
+		]);
 	}
 
 
@@ -539,6 +567,24 @@ class QuestionService
 		        'message' => $e->getMessage(),
 		        'code'    => Constants::SERVER_ERROR
 		    ];
+		}
+	}
+
+
+	//import question data
+	public function importQuestionData($data)
+	{
+		try{
+
+			Excel::import(new QuestionsImport, $data->file('question_file'), $data['quiz_uuid']);
+			return [
+				'status'  => Constants::BOOLEAN_TRUE_VALUE,
+				'message' => 'Import Successsfully',
+				'code' => Constants::SUCCESS
+			];
+
+		}catch(Throwable $e){
+			Log::error('error in import question using excel', ['erron in sericefile' => $e->getMessage()]);
 		}
 	}
 
